@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đồng Hồ Học Bài - Đêm Đông Cực Quang</title>
+
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tải Font Inter và JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Biến màu nền theo 3 chủ đề (Mood) */
+        :root {
+            --sky-top: #040814;
+            --sky-mid: #0a192f;
+            --sky-bottom: #132c47;
+            --moon-color: #f8fafc;
+            --moon-glow: rgba(186, 230, 253, 0.35);
+            --accent-glow: rgba(45, 212, 191, 0.22);
+        }
+
+        body[data-theme="moonlight"] {
+            --sky-top: #020617;
+            --sky-mid: #0b162c;
+            --sky-bottom: #1e293b;
+            --moon-color: #ffffff;
+            --moon-glow: rgba(224, 242, 254, 0.45);
+            --accent-glow: rgba(56, 189, 248, 0.22);
+        }
+
+        body[data-theme="sunset"] {
+            --sky-top: #120b29;
+            --sky-mid: #3b1747;
+            --sky-bottom: #7c2d3f;
+            --moon-color: #fef3c7;
+            --moon-glow: rgba(251, 146, 60, 0.42);
+            --accent-glow: rgba(251, 113, 133, 0.22);
+        }
+
+        body {
+            background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-bottom) 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.8s ease;
+        }
+
+        /* Hiệu ứng kính mờ băng giá (Frosted Glassmorphism) */
+        .glass-card {
+            background: rgba(10, 18, 34, 0.42);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                0 0 40px var(--accent-glow);
+            transition: box-shadow 0.6s ease;
+        }
+
+        /* Mặt trăng phát sáng dịu */
+        .moon-orb {
+            background: radial-gradient(circle at 35% 35%, var(--moon-color) 0%, #e2e8f0 65%, #cbd5e1 100%);
+            box-shadow:
+                0 0 25px 6px var(--moon-glow),
+                0 0 70px 20px var(--moon-glow),
+                0 0 130px 40px rgba(255, 255, 255, 0.08);
+            transition: box-shadow 0.8s ease, transform 0.2s ease-out;
+        }
+
+        /* Khói bay nhẹ từ ống khói nhà gỗ */
+        @keyframes smokeRise {
+            0% {
+                transform: translate(0, 0) scale(0.6);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.45;
+            }
+            100% {
+                transform: translate(18px, -48px) scale(2.1);
+                opacity: 0;
+            }
+        }
+
+        .smoke-puff {
+            animation: smokeRise 5.5s ease-out infinite;
+            transform-origin: center;
+        }
+        .smoke-puff-2 {
+            animation: smokeRise 5.5s ease-out 1.8s infinite;
+            transform-origin: center;
+        }
+        .smoke-puff-3 {
+            animation: smokeRise 5.5s ease-out 3.6s infinite;
+            transform-origin: center;
+        }
+
+        /* Ánh đèn cửa sổ nhà gỗ ấm áp nhấp nháy cực nhẹ */
+        @keyframes cabinGlow {
+            0%, 100% { opacity: 0.92; }
+            50% { opacity: 1; }
+        }
+        .cabin-light {
+            animation: cabinGlow 3.5s ease-in-out infinite;
+        }
+
+        /* Đảm bảo chữ số đồng hồ đứng vững tuyệt đối */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Thanh cuộn tinh tế cho danh sách mốc */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(186, 230, 253, 0.28);
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(186, 230, 253, 0.5);
+        }
+    </style>
+</head>
+<body data-theme="aurora" class="text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-100 flex flex-col justify-between relative">
+
+    <!-- LỚP 1: Canvas Bầu trời sao, sao băng & Cực quang chuyển động -->
+    <canvas id="skyCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- LỚP 2: Mặt trăng phát sáng dịu -->
+    <div id="moonContainer" class="fixed top-14 right-8 sm:top-16 sm:right-20 pointer-events-none z-0 transition-transform duration-300 ease-out">
+        <div class="moon-orb w-14 h-14 sm:w-20 sm:h-20 rounded-full opacity-90 relative">
+            <!-- Bề mặt trăng mờ nhẹ -->
+            <div class="absolute top-3 left-3 w-3 h-3 rounded-full bg-slate-400/20"></div>
+            <div class="absolute bottom-3 right-4 w-4 h-4 rounded-full bg-slate-400/15"></div>
+            <div class="absolute top-7 right-3 w-2 h-2 rounded-full bg-slate-400/20"></div>
+        </div>
+    </div>
+
+    <!-- LỚP 3: Khung cảnh thiên nhiên mùa đông đa lớp (Núi tuyết, đồi tuyết, rừng thông, nhà gỗ ấm áp) -->
+    <div id="landscapeContainer" class="fixed bottom-0 inset-x-0 w-full pointer-events-none z-[1] overflow-hidden select-none">
+        <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" class="w-full h-[32vh] sm:h-[38vh] min-h-[190px] max-h-[360px] block">
+            <defs>
+                <!-- Gradient núi tuyết xa -->
+                <linearGradient id="farMountainGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#334155" stop-opacity="0.75"/>
+                    <stop offset="100%" stop-color="#0f172a" stop-opacity="0.92"/>
+                </linearGradient>
+                <!-- Gradient núi tuyết giữa -->
+                <linearGradient id="midMountainGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e293b" stop-opacity="0.9"/>
+                    <stop offset="100%" stop-color="#091122" stop-opacity="0.98"/>
+                </linearGradient>
+                <!-- Gradient đồi tuyết tiền cảnh -->
+                <linearGradient id="snowHillGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="18%" stop-color="#0f172a"/>
+                    <stop offset="100%" stop-color="#060c18"/>
+                </linearGradient>
+                <!-- Ánh đèn ấm hắt ra tuyết từ nhà gỗ -->
+                <radialGradient id="cabinWarmGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.55"/>
+                    <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.18"/>
+                    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+
+            <!-- Dãy núi xa mờ có đỉnh tuyết phản chiếu ánh trăng -->
+            <path d="M0,250 L140,130 L260,210 L420,95 L590,215 L760,115 L930,205 L1120,85 L1290,185 L1440,120 L1440,340 L0,340 Z" fill="url(#farMountainGrad)"/>
+            <!-- Tuyết phủ đỉnh núi xa -->
+            <path d="M140,130 L108,158 L128,154 L142,165 L156,152 L175,159 Z" fill="#cbd5e1" opacity="0.28"/>
+            <path d="M420,95 L380,132 L405,126 L422,140 L444,125 L465,134 Z" fill="#e2e8f0" opacity="0.32"/>
+            <path d="M760,115 L726,147 L748,142 L764,154 L782,140 L798,148 Z" fill="#cbd5e1" opacity="0.28"/>
+            <path d="M1120,85 L1076,125 L1102,118 L1122,135 L1145,118 L1168,128 Z" fill="#f1f5f9" opacity="0.38"/>
+
+            <!-- Dãy đồi trung cảnh -->
+            <path d="M0,260 Q240,190 480,245 T960,235 T1440,220 L1440,340 L0,340 Z" fill="url(#midMountainGrad)"/>
+
+            <!-- Đồi tuyết tiền cảnh -->
+            <path d="M0,285 Q360,235 720,275 T1440,250 L1440,340 L0,340 Z" fill="url(#snowHillGrad)"/>
+            <!-- Viền ánh trăng chiếu nhẹ lên triền tuyết -->
+            <path d="M0,285 Q360,235 720,275 T1440,250" fill="none" stroke="#94a3b8" stroke-width="2" opacity="0.35"/>
+
+            <!-- Rừng thông phủ tuyết bên trái -->
+            <g fill="#07101f">
+                <polygon points="80,272 58,315 102,315"/>
+                <polygon points="80,252 62,288 98,288"/>
+                <polygon points="130,258 104,310 156,310"/>
+                <polygon points="130,234 109,276 151,276"/>
+                <polygon points="190,268 170,308 210,308"/>
+                <polygon points="190,250 174,282 206,282"/>
+                <polygon points="265,254 242,298 288,298"/>
+                <polygon points="265,236 247,270 283,270"/>
+            </g>
+            <!-- Tuyết đọng nhẹ trên ngọn thông trái -->
+            <g fill="#cbd5e1" opacity="0.28">
+                <polygon points="130,234 120,252 130,248 140,252"/>
+                <polygon points="265,236 256,252 265,248 274,252"/>
+            </g>
+
+            <!-- Rừng thông phủ tuyết bên phải -->
+            <g fill="#07101f">
+                <polygon points="1030,262 1008,306 1052,306"/>
+                <polygon points="1030,244 1013,278 1047,278"/>
+                <polygon points="1295,242 1268,296 1322,296"/>
+                <polygon points="1295,218 1274,260 1316,260"/>
+                <polygon points="1355,252 1332,300 1378,300"/>
+                <polygon points="1355,232 1338,266 1372,266"/>
+            </g>
+
+            <!-- CĂN NHÀ GỖ NHỎ ẤM ÁP BÊN SƯỜN ĐỒI PHẢI -->
+            <g transform="translate(1110, 212)">
+                <!-- Quầng sáng vàng ấm hắt ra tuyết -->
+                <ellipse cx="45" cy="52" rx="85" ry="38" fill="url(#cabinWarmGlow)"/>
+
+                <!-- Ống khói & làn khói bay lên -->
+                <rect x="64" y="2" width="10" height="22" rx="1" fill="#1e293b"/>
+                <circle cx="69" cy="0" r="4.5" fill="#e2e8f0" class="smoke-puff"/>
+                <circle cx="71" cy="-2" r="5" fill="#cbd5e1" class="smoke-puff-2"/>
+                <circle cx="68" cy="1" r="4" fill="#e2e8f0" class="smoke-puff-3"/>
+
+                <!-- Thân nhà gỗ -->
+                <rect x="14" y="26" width="62" height="36" rx="2" fill="#1b1521"/>
+                <!-- Mái nhà hình tam giác -->
+                <polygon points="4,29 45,-2 86,29" fill="#0f172a"/>
+                <!-- Lớp tuyết dày trên mái nhà -->
+                <path d="M2,28 L45,-4 L88,28 L82,31 L45,4 L8,31 Z" fill="#e2e8f0" opacity="0.88"/>
+
+                <!-- Cửa sổ phát sáng vàng ấm áp -->
+                <g class="cabin-light">
+                    <rect x="24" y="36" width="15" height="14" rx="1.5" fill="#fbbf24"/>
+                    <rect x="51" y="36" width="15" height="14" rx="1.5" fill="#f59e0b"/>
+                    <!-- Khung chữ thập cửa sổ -->
+                    <line x1="31.5" y1="36" x2="31.5" y2="50" stroke="#451a03" stroke-width="1.2"/>
+                    <line x1="24" y1="43" x2="39" y2="43" stroke="#451a03" stroke-width="1.2"/>
+                    <line x1="58.5" y1="36" x2="58.5" y2="50" stroke="#451a03" stroke-width="1.2"/>
+                    <line x1="51" y1="43" x2="66" y2="43" stroke="#451a03" stroke-width="1.2"/>
+                </g>
+            </g>
+        </svg>
+    </div>
+
+    <!-- LỚP 4: Canvas Tuyết rơi 3 lớp chiều sâu + Bokeh tiền cảnh -->
+    <canvas id="snowCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-[2]"></canvas>
+
+    <!-- THANH CÔNG CỤ TRÊN CÙNG -->
+    <header class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-2 flex flex-wrap items-center justify-between gap-3">
+        <!-- Logo nhỏ -->
+        <div class="flex items-center gap-2.5 text-slate-200 select-none">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-300 shadow-[0_0_12px_rgba(94,234,212,0.85)]"></span>
+            <span class="text-sm font-semibold tracking-wide drop-shadow">Góc Học Bài</span>
+        </div>
+
+        <!-- Nhóm nút: Chọn bối cảnh (Mood), Mật độ tuyết, Toàn màn hình -->
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Nút chuyển chủ đề bối cảnh (Mood) -->
+            <button id="themeToggleBtn"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/45 hover:bg-slate-800/65 backdrop-blur-md active:scale-95 border border-white/15 text-xs sm:text-sm text-slate-100 transition-all duration-200 cursor-pointer"
+                title="Đổi khung cảnh đêm đông">
+                <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+                <span id="themeLabel">Cực Quang</span>
+            </button>
+
+            <!-- Nút chỉnh mật độ tuyết -->
+            <button id="snowToggleBtn"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/45 hover:bg-slate-800/65 backdrop-blur-md active:scale-95 border border-white/15 text-xs sm:text-sm text-slate-100 transition-all duration-200 cursor-pointer"
+                title="Thay đổi mật độ tuyết rơi">
+                <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v18m0-18l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12h18M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5m-2.1-6.4l-12.8 12.8m0-12.8l12.8 12.8"/>
+                </svg>
+                <span id="snowLabel">Tuyết: Vừa</span>
+            </button>
+
+            <!-- Nút toàn màn hình -->
+            <button id="fullscreenBtn"
+                class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/45 hover:bg-slate-800/65 backdrop-blur-md active:scale-95 border border-white/15 text-xs sm:text-sm text-slate-100 transition-all duration-200 cursor-pointer"
+                title="Bật / Tắt chế độ toàn màn hình">
+                <svg id="fsIconExpand" class="w-4 h-4 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+                <svg id="fsIconCollapse" class="w-4 h-4 text-slate-200 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>
+                </svg>
+                <span class="hidden sm:inline" id="fsLabel">Toàn màn hình</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- KHU VỰC TRUNG TÂM: THẺ ĐỒNG HỒ KÍNH MỜ -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 w-full">
+        <div class="glass-card w-full max-w-xl rounded-3xl p-6 sm:p-10 flex flex-col items-center">
+
+            <!-- Trạng thái học tập -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/8 border border-white/15 mb-4">
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-300 transition-colors duration-300"></span>
+                <span id="statusText" class="text-xs sm:text-sm font-medium text-slate-200 tracking-wide">Sẵn sàng học bài</span>
+            </div>
+
+            <!-- Ô chỉnh sửa Mục tiêu phiên học -->
+            <div class="w-full max-w-sm mb-5 sm:mb-7">
+                <input id="sessionGoalInput" type="text" value="Tập trung học bài..." placeholder="Nhập mục tiêu phiên học..."
+                    class="w-full text-center text-sm sm:text-base text-slate-100/95 placeholder:text-slate-400 bg-transparent hover:bg-white/8 focus:bg-white/12 border border-transparent focus:border-teal-300/40 rounded-xl px-3 py-1.5 outline-none transition-all duration-200"
+                    title="Nhấn để chỉnh sửa mục tiêu phiên học">
+            </div>
+
+            <!-- HIỂN THỊ ĐỒNG HỒ: PHÚT : GIÂY : MILI GIÂY (2 SỐ) -->
+            <div class="w-full flex items-start justify-center gap-1.5 sm:gap-3 my-1 sm:my-3 select-none font-mono tabular-nums">
+                <!-- Cụm PHÚT (tự mở rộng mượt mà khi >= 100) -->
+                <div class="flex flex-col items-center">
+                    <span id="minDisplay"
+                        class="text-5xl sm:text-7xl md:text-[5rem] leading-none font-semibold tracking-tight text-white drop-shadow-[0_0_24px_rgba(186,230,253,0.28)]">
+                        00
+                    </span>
+                    <span class="text-[10px] sm:text-xs font-sans font-medium tracking-[0.2em] text-slate-300/75 mt-2">PHÚT</span>
+                </div>
+
+                <span class="text-4xl sm:text-6xl md:text-7xl leading-none font-light text-slate-400/70 pt-0.5">:</span>
+
+                <!-- Cụm GIÂY (00-59) -->
+                <div class="flex flex-col items-center">
+                    <span id="secDisplay"
+                        class="text-5xl sm:text-7xl md:text-[5rem] leading-none font-semibold tracking-tight text-white drop-shadow-[0_0_24px_rgba(186,230,253,0.28)]">
+                        00
+                    </span>
+                    <span class="text-[10px] sm:text-xs font-sans font-medium tracking-[0.2em] text-slate-300/75 mt-2">GIÂY</span>
+                </div>
+
+                <span class="text-4xl sm:text-6xl md:text-7xl leading-none font-light text-teal-300/60 pt-0.5">:</span>
+
+                <!-- Cụm MILI GIÂY 2 SỐ (00-99) -->
+                <div class="flex flex-col items-center">
+                    <span id="msDisplay"
+                        class="text-5xl sm:text-7xl md:text-[5rem] leading-none font-semibold tracking-tight text-teal-300 drop-shadow-[0_0_22px_rgba(94,234,212,0.35)]">
+                        00
+                    </span>
+                    <span class="text-[10px] sm:text-xs font-sans font-medium tracking-[0.2em] text-teal-200/80 mt-2">MS</span>
+                </div>
+            </div>
+
+            <!-- NHÓM NÚT ĐIỀU KHIỂN -->
+            <div class="w-full flex flex-wrap items-center justify-center gap-3 mt-7 sm:mt-9">
+                <!-- Bắt đầu / Tạm dừng -->
+                <button id="startPauseBtn"
+                    class="flex-1 min-w-[145px] flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-teal-400/90 hover:bg-teal-300 active:scale-[0.98] text-slate-950 font-semibold text-sm sm:text-base shadow-lg shadow-teal-950/40 transition-all duration-200 cursor-pointer">
+                    <svg id="playIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5.14v14l11-7-11-7z"/>
+                    </svg>
+                    <svg id="pauseIcon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+                    </svg>
+                    <span id="startPauseText">Bắt đầu</span>
+                </button>
+
+                <!-- Ghi mốc (Lap) -->
+                <button id="lapBtn" disabled
+                    class="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-[0.98] disabled:opacity-35 disabled:hover:bg-white/10 disabled:cursor-not-allowed border border-white/15 text-slate-100 font-medium text-sm sm:text-base transition-all duration-200 cursor-pointer"
+                    title="Ghi mốc thời gian (Phím L)">
+                    <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/>
+                    </svg>
+                    <span>Ghi mốc</span>
+                </button>
+
+                <!-- Đặt lại (Reset) -->
+                <button id="resetBtn" disabled
+                    class="flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white/8 hover:bg-rose-500/25 hover:text-rose-100 hover:border-rose-400/40 active:scale-[0.98] disabled:opacity-35 disabled:hover:bg-white/8 disabled:hover:text-slate-100 disabled:hover:border-white/15 disabled:cursor-not-allowed border border-white/15 text-slate-200 font-medium text-sm sm:text-base transition-all duration-200 cursor-pointer"
+                    title="Đặt lại về 00:00:00 (Phím R)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Đặt lại</span>
+                </button>
+            </div>
+
+            <!-- DANH SÁCH MỐC THỜI GIAN -->
+            <div id="lapsContainer" class="hidden w-full mt-7 pt-5 border-t border-white/15">
+                <div class="flex items-center justify-between text-xs text-slate-300 mb-3 px-1">
+                    <span class="font-semibold uppercase tracking-wider">Các mốc đã học</span>
+                    <div class="flex items-center gap-3">
+                        <span id="lapsCount" class="text-slate-400">0 mốc</span>
+                        <button id="clearLapsBtn"
+                            class="text-rose-300/80 hover:text-rose-200 transition-colors duration-150 cursor-pointer"
+                            title="Xóa tất cả mốc">
+                            Xóa tất cả
+                        </button>
+                    </div>
+                </div>
+                <ul id="lapsList" class="w-full max-h-44 overflow-y-auto custom-scrollbar space-y-2 pr-1">
+                    <!-- Danh sách mốc render động -->
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <!-- CHÚ THÍCH PHÍM TẮT -->
+    <footer class="relative z-10 w-full py-4 px-4 text-center select-none">
+        <div class="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-200/80 bg-slate-950/35 backdrop-blur-md px-4 py-2 rounded-full border border-white/10">
+            <span class="flex items-center gap-1.5">
+                <kbd class="px-2 py-0.5 rounded-md bg-white/12 border border-white/15 font-mono text-[11px] text-white">Space</kbd>
+                <span>Bắt đầu / Tạm dừng</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+                <kbd class="px-2 py-0.5 rounded-md bg-white/12 border border-white/15 font-mono text-[11px] text-white">L</kbd>
+                <span>Ghi mốc</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+                <kbd class="px-2 py-0.5 rounded-md bg-white/12 border border-white/15 font-mono text-[11px] text-white">R</kbd>
+                <span>Đặt lại</span>
+            </span>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================
+         * 1. LOGIC ĐỒNG HỒ BẤM GIỜ (PHÚT : GIÂY : MILI GIÂY 2 SỐ)
+         * - Phút đếm liên tục (00..99, 100, 101...)
+         * - Giây 00..59
+         * - Mili giây 2 số (00..99)
+         * ============================================================
+         */
+        let isRunning = false;
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerRafId = null;
+        let lastTitleSec = '';
+        let laps = [];
+        let lapIdCounter = 0;
+
+        const minDisplay = document.getElementById('minDisplay');
+        const secDisplay = document.getElementById('secDisplay');
+        const msDisplay = document.getElementById('msDisplay');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const startPauseBtn = document.getElementById('startPauseBtn');
+        const startPauseText = document.getElementById('startPauseText');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const lapBtn = document.getElementById('lapBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const lapsContainer = document.getElementById('lapsContainer');
+        const lapsList = document.getElementById('lapsList');
+        const lapsCount = document.getElementById('lapsCount');
+        const clearLapsBtn = document.getElementById('clearLapsBtn');
+
+        /**
+         * Định dạng mili-giây sang { min, sec, ms, full }
+         * Phút không quy đổi sang giờ, tự động mở rộng khi >= 100
+         */
+        function formatTimeParts(totalMs) {
+            const safeMs = Math.max(0, Math.floor(totalMs));
+            const centiseconds = Math.floor((safeMs % 1000) / 10);
+            const totalSeconds = Math.floor(safeMs / 1000);
+            const seconds = totalSeconds % 60;
+            const minutes = Math.floor(totalSeconds / 60);
+
+            const mm = String(minutes).padStart(2, '0');
+            const ss = String(seconds).padStart(2, '0');
+            const cs = String(centiseconds).padStart(2, '0');
+
+            return {
+                min: mm,
+                sec: ss,
+                ms: cs,
+                full: `${mm}:${ss}:${cs}`
+            };
+        }
+
+        function updateDisplay() {
+            const currentTotal = isRunning ? (Date.now() - startTime + elapsedTime) : elapsedTime;
+            const parts = formatTimeParts(currentTotal);
+
+            minDisplay.textContent = parts.min;
+            secDisplay.textContent = parts.sec;
+            msDisplay.textContent = parts.ms;
+
+            // Tự động điều chỉnh kích thước chữ nhẹ nhàng nếu phút vượt quá 999 (4 chữ số)
+            if (parts.min.length >= 4) {
+                minDisplay.classList.add('text-4xl', 'sm:text-6xl');
+            } else {
+                minDisplay.classList.remove('text-4xl', 'sm:text-6xl');
+            }
+
+            // Cập nhật tiêu đề tab theo từng giây để tiết kiệm tài nguyên
+            const titleTime = `${parts.min}:${parts.sec}`;
+            if (isRunning) {
+                if (titleTime !== lastTitleSec) {
+                    lastTitleSec = titleTime;
+                    document.title = `${titleTime} • Đang học bài`;
+                }
+            } else if (lastTitleSec !== '') {
+                lastTitleSec = '';
+                document.title = 'Đồng Hồ Học Bài - Đêm Đông Cực Quang';
+            }
+        }
+
+        function timerLoop() {
+            if (!isRunning) return;
+            updateDisplay();
+            timerRafId = requestAnimationFrame(timerLoop);
+        }
+
+        function toggleStartPause() {
+            if (!isRunning) {
+                isRunning = true;
+                startTime = Date.now();
+                timerRafId = requestAnimationFrame(timerLoop);
+
+                startPauseText.textContent = 'Tạm dừng';
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                startPauseBtn.classList.remove('bg-teal-400/90', 'hover:bg-teal-300', 'shadow-teal-950/40');
+                startPauseBtn.classList.add('bg-amber-400/90', 'hover:bg-amber-300', 'shadow-amber-950/30');
+
+                statusText.textContent = 'Đang tập trung...';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.9)]';
+
+                lapBtn.disabled = false;
+                resetBtn.disabled = false;
+            } else {
+                isRunning = false;
+                elapsedTime += Date.now() - startTime;
+                cancelAnimationFrame(timerRafId);
+                updateDisplay();
+
+                startPauseText.textContent = 'Tiếp tục';
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                startPauseBtn.classList.remove('bg-amber-400/90', 'hover:bg-amber-300', 'shadow-amber-950/30');
+                startPauseBtn.classList.add('bg-teal-400/90', 'hover:bg-teal-300', 'shadow-teal-950/40');
+
+                statusText.textContent = 'Đang nghỉ ngơi';
+                statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+            }
+        }
+
+        function renderLaps() {
+            lapsList.innerHTML = '';
+            if (laps.length === 0) {
+                lapsContainer.classList.add('hidden');
+                lapsCount.textContent = '0 mốc';
+                return;
+            }
+
+            lapsContainer.classList.remove('hidden');
+            lapsCount.textContent = `${laps.length} mốc`;
+
+            // Hiển thị mốc mới nhất lên trên cùng
+            for (let i = laps.length - 1; i >= 0; i--) {
+                const lapItem = laps[i];
+                const splitFormatted = formatTimeParts(lapItem.split).full;
+                const totalFormatted = formatTimeParts(lapItem.total).full;
+
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/8 border border-white/10 text-xs sm:text-sm group';
+                li.innerHTML = `
+                    <span class="text-slate-300 font-medium">Mốc #${lapItem.index}</span>
+                    <div class="flex items-center gap-2.5 sm:gap-3.5 font-mono tabular-nums">
+                        <span class="text-[11px] sm:text-xs text-teal-300/90">+${splitFormatted}</span>
+                        <span class="text-white font-semibold">${totalFormatted}</span>
+                        <button type="button" data-lap-id="${lapItem.id}"
+                            class="delete-lap-btn p-1 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                            title="Xóa mốc này">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                lapsList.appendChild(li);
+            }
+        }
+
+        function clearLaps() {
+            laps = [];
+            lapIdCounter = 0;
+            renderLaps();
+        }
+
+        function recordLap() {
+            if (elapsedTime === 0 && !isRunning) return;
+
+            const currentTotal = isRunning ? (Date.now() - startTime + elapsedTime) : elapsedTime;
+            const previousTotal = laps.length > 0 ? laps[laps.length - 1].total : 0;
+            const splitTime = currentTotal - previousTotal;
+
+            lapIdCounter += 1;
+            laps.push({
+                id: lapIdCounter,
+                index: lapIdCounter,
+                total: currentTotal,
+                split: splitTime
+            });
+
+            renderLaps();
+        }
+
+        // Xóa từng mốc bằng event delegation
+        lapsList.addEventListener('click', (e) => {
+            const btn = e.target.closest('.delete-lap-btn');
+            if (!btn) return;
+            const idToDelete = Number(btn.getAttribute('data-lap-id'));
+            laps = laps.filter(item => item.id !== idToDelete);
+            renderLaps();
+        });
+
+        function resetTimer() {
+            isRunning = false;
+            cancelAnimationFrame(timerRafId);
+            elapsedTime = 0;
+            startTime = 0;
+
+            updateDisplay();
+            clearLaps();
+
+            startPauseText.textContent = 'Bắt đầu';
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            startPauseBtn.classList.remove('bg-amber-400/90', 'hover:bg-amber-300', 'shadow-amber-950/30');
+            startPauseBtn.classList.add('bg-teal-400/90', 'hover:bg-teal-300', 'shadow-teal-950/40');
+
+            statusText.textContent = 'Sẵn sàng học bài';
+            statusDot.className = 'w-2 h-2 rounded-full bg-slate-300';
+
+            lapBtn.disabled = true;
+            resetBtn.disabled = true;
+        }
+
+        startPauseBtn.addEventListener('click', toggleStartPause);
+        resetBtn.addEventListener('click', resetTimer);
+        lapBtn.addEventListener('click', recordLap);
+        clearLapsBtn.addEventListener('click', clearLaps);
+
+        // Phím tắt (tự động tắt khi đang nhập mục tiêu phiên học)
+        document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable)) {
+                return;
+            }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                toggleStartPause();
+            } else if (e.key === 'r' || e.key === 'R') {
+                if (!resetBtn.disabled) resetTimer();
+            } else if (e.key === 'l' || e.key === 'L') {
+                if (!lapBtn.disabled) recordLap();
+            }
+        });
+
+
+        /**
+         * ============================================================
+         * 2. CHỦ ĐỀ BỐI CẢNH (MOOD) & TOÀN MÀN HÌNH
+         * ============================================================
+         */
+        const themes = [
+            {
+                id: 'aurora',
+                label: 'Cực Quang',
+                auroraColors: [
+                    ['rgba(16, 185, 129, 0.34)', 'rgba(6, 182, 212, 0.22)', 'rgba(139, 92, 246, 0.0)'],
+                    ['rgba(56, 189, 248, 0.26)', 'rgba(139, 92, 246, 0.24)', 'rgba(16, 185, 129, 0.0)']
+                ]
+            },
+            {
+                id: 'moonlight',
+                label: 'Trăng Tuyết',
+                auroraColors: [
+                    ['rgba(56, 189, 248, 0.22)', 'rgba(148, 163, 184, 0.16)', 'rgba(30, 58, 138, 0.0)'],
+                    ['rgba(186, 230, 253, 0.18)', 'rgba(59, 130, 246, 0.15)', 'rgba(15, 23, 42, 0.0)']
+                ]
+            },
+            {
+                id: 'sunset',
+                label: 'Hoàng Hôn Đông',
+                auroraColors: [
+                    ['rgba(244, 114, 182, 0.28)', 'rgba(251, 146, 60, 0.24)', 'rgba(139, 92, 246, 0.0)'],
+                    ['rgba(192, 132, 252, 0.24)', 'rgba(251, 113, 133, 0.22)', 'rgba(251, 191, 36, 0.0)']
+                ]
+            }
+        ];
+        let currentThemeIndex = 0;
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeLabel = document.getElementById('themeLabel');
+
+        themeToggleBtn.addEventListener('click', () => {
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            const theme = themes[currentThemeIndex];
+            document.body.setAttribute('data-theme', theme.id);
+            themeLabel.textContent = theme.label;
+        });
+
+        // Chế độ Toàn màn hình
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const fsIconExpand = document.getElementById('fsIconExpand');
+        const fsIconCollapse = document.getElementById('fsIconCollapse');
+        const fsLabel = document.getElementById('fsLabel');
+
+        fullscreenBtn.addEventListener('click', () => {
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            } catch (err) {
+                console.warn('Không thể chuyển chế độ toàn màn hình:', err);
+            }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+            const isFs = !!document.fullscreenElement;
+            fsIconExpand.classList.toggle('hidden', isFs);
+            fsIconCollapse.classList.toggle('hidden', !isFs);
+            fsLabel.textContent = isFs ? 'Thu nhỏ' : 'Toàn màn hình';
+        });
+
+
+        /**
+         * ============================================================
+         * 3. HIỆU ỨNG BẦU TRỜI (SAO LẤP LÁNH, SAO BĂNG, CỰC QUANG)
+         * & TUYẾT RƠI 3 LỚP CHIỀU SÂU + PARALLAX NHẸ
+         * ============================================================
+         */
+        const skyCanvas = document.getElementById('skyCanvas');
+        const skyCtx = skyCanvas.getContext('2d');
+        const snowCanvas = document.getElementById('snowCanvas');
+        const snowCtx = snowCanvas.getContext('2d');
+        const moonContainer = document.getElementById('moonContainer');
+        const snowToggleBtn = document.getElementById('snowToggleBtn');
+        const snowLabel = document.getElementById('snowLabel');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+
+        // Tọa độ chuột cho hiệu ứng parallax tinh tế
+        let targetMouseX = 0;
+        let targetMouseY = 0;
+        let smoothMouseX = 0;
+        let smoothMouseY = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            targetMouseX = (e.clientX / width - 0.5) * 2;
+            targetMouseY = (e.clientY / height - 0.5) * 2;
+        });
+
+        // Các chế độ mật độ tuyết: Nhẹ / Vừa (mặc định) / Dày / Tắt
+        const snowModes = [
+            { name: 'Tuyết: Nhẹ', count: 55 },
+            { name: 'Tuyết: Vừa', count: 115 },
+            { name: 'Tuyết: Dày', count: 190 },
+            { name: 'Tuyết: Tắt', count: 0 }
+        ];
+        let currentSnowModeIndex = 1; // Mặc định: Vừa
+
+        let stars = [];
+        let shootingStars = [];
+        let snowflakes = [];
+        let auroraTime = 0;
+
+        function resizeCanvases() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            skyCanvas.width = width;
+            skyCanvas.height = height;
+            snowCanvas.width = width;
+            snowCanvas.height = height;
+            initStars();
+        }
+
+        // Khởi tạo bầu trời sao lấp lánh
+        function initStars() {
+            const starCount = Math.min(140, Math.floor((width * height) / 11000));
+            stars = [];
+            for (let i = 0; i < starCount; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * (height * 0.72),
+                    radius: Math.random() * 1.4 + 0.3,
+                    baseAlpha: Math.random() * 0.65 + 0.25,
+                    twinkleSpeed: Math.random() * 0.025 + 0.008,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        // Tạo sao băng lướt nhẹ qua bầu trời
+        function spawnShootingStar() {
+            shootingStars.push({
+                x: Math.random() * width * 0.8 + width * 0.1,
+                y: Math.random() * height * 0.28 + 20,
+                vx: -(Math.random() * 6 + 7),
+                vy: Math.random() * 2.5 + 2.5,
+                length: Math.random() * 70 + 60,
+                life: 1.0
+            });
+        }
+
+        // Vẽ các dải cực quang uốn lượn mềm mại
+        function drawAurora() {
+            const palette = themes[currentThemeIndex].auroraColors;
+            auroraTime += 0.0055;
+
+            skyCtx.save();
+            skyCtx.globalCompositeOperation = 'screen';
+
+            palette.forEach((colors, bandIndex) => {
+                const baseY = height * (0.22 + bandIndex * 0.12);
+                const amplitude = height * 0.065;
+                const bandHeight = height * 0.24;
+
+                skyCtx.beginPath();
+                skyCtx.moveTo(0, baseY);
+
+                for (let x = 0; x <= width; x += 36) {
+                    const wave1 = Math.sin(x * 0.0028 + auroraTime + bandIndex * 2) * amplitude;
+                    const wave2 = Math.cos(x * 0.0016 - auroraTime * 0.7 + bandIndex) * (amplitude * 0.6);
+                    skyCtx.lineTo(x, baseY + wave1 + wave2);
+                }
+
+                skyCtx.lineTo(width, baseY + bandHeight);
+                skyCtx.lineTo(0, baseY + bandHeight);
+                skyCtx.closePath();
+
+                const grad = skyCtx.createLinearGradient(0, baseY - amplitude, 0, baseY + bandHeight);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(0.35, colors[0]);
+                grad.addColorStop(0.7, colors[1]);
+                grad.addColorStop(1, colors[2]);
+
+                skyCtx.fillStyle = grad;
+                skyCtx.fill();
+            });
+
+            skyCtx.restore();
+        }
+
+        // Tạo hạt tuyết phân thành 3 lớp chiều sâu (0: xa, 1: giữa, 2: tiền cảnh bokeh)
+        function createSnowflake(randomY = false) {
+            const rand = Math.random();
+            let layer = 1;
+            if (rand < 0.45) layer = 0;       // Tuyết nhỏ li ti ở xa
+            else if (rand < 0.88) layer = 1;  // Tuyết vừa đung đưa ở tầng giữa
+            else layer = 2;                   // Tuyết bokeh lớn mờ ảo ở tiền cảnh
+
+            if (layer === 0) {
+                return {
+                    layer,
+                    x: Math.random() * width,
+                    y: randomY ? Math.random() * height : -10,
+                    radius: Math.random() * 1.1 + 0.6,
+                    speedY: Math.random() * 0.45 + 0.25,
+                    opacity: Math.random() * 0.35 + 0.2,
+                    swayAmp: Math.random() * 0.25 + 0.1,
+                    swaySpeed: Math.random() * 0.012 + 0.005,
+                    angle: Math.random() * Math.PI * 2,
+                    parallax: 0.3
+                };
+            } else if (layer === 1) {
+                return {
+                    layer,
+                    x: Math.random() * width,
+                    y: randomY ? Math.random() * height : -12,
+                    radius: Math.random() * 1.8 + 1.4,
+                    speedY: Math.random() * 0.8 + 0.55,
+                    opacity: Math.random() * 0.45 + 0.4,
+                    swayAmp: Math.random() * 0.6 + 0.25,
+                    swaySpeed: Math.random() * 0.018 + 0.008,
+                    angle: Math.random() * Math.PI * 2,
+                    parallax: 0.8
+                };
+            } else {
+                return {
+                    layer,
+                    x: Math.random() * width,
+                    y: randomY ? Math.random() * height : -20,
+                    radius: Math.random() * 4.5 + 3.5,
+                    speedY: Math.random() * 1.1 + 0.8,
+                    opacity: Math.random() * 0.22 + 0.12,
+                    swayAmp: Math.random() * 0.9 + 0.4,
+                    swaySpeed: Math.random() * 0.015 + 0.006,
+                    angle: Math.random() * Math.PI * 2,
+                    parallax: 1.6
+                };
+            }
+        }
+
+        function initSnowflakes() {
+            const targetCount = snowModes[currentSnowModeIndex].count;
+            snowflakes = [];
+            for (let i = 0; i < targetCount; i++) {
+                snowflakes.push(createSnowflake(true));
+            }
+        }
+
+        snowToggleBtn.addEventListener('click', () => {
+            currentSnowModeIndex = (currentSnowModeIndex + 1) % snowModes.length;
+            snowLabel.textContent = snowModes[currentSnowModeIndex].name;
+            initSnowflakes();
+        });
+
+        // Vòng lặp hoạt ảnh chính cho bầu trời và tuyết rơi
+        function animateScene() {
+            // Làm mượt hiệu ứng parallax theo chuột
+            smoothMouseX += (targetMouseX - smoothMouseX) * 0.04;
+            smoothMouseY += (targetMouseY - smoothMouseY) * 0.04;
+            moonContainer.style.transform = `translate(${smoothMouseX * -10}px, ${smoothMouseY * -8}px)`;
+
+            // 1. Vẽ bầu trời sao, sao băng và cực quang
+            skyCtx.clearRect(0, 0, width, height);
+
+            // Sao lấp lánh
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                s.phase += s.twinkleSpeed;
+                const alpha = s.baseAlpha * (0.55 + 0.45 * Math.sin(s.phase));
+                skyCtx.beginPath();
+                skyCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                skyCtx.fillStyle = `rgba(241, 245, 249, ${alpha})`;
+                skyCtx.fill();
+            }
+
+            // Cực quang uốn lượn
+            drawAurora();
+
+            // Sao băng ngẫu nhiên (tần suất dịu nhẹ)
+            if (Math.random() < 0.0035 && shootingStars.length < 2) {
+                spawnShootingStar();
+            }
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                const st = shootingStars[i];
+                st.x += st.vx;
+                st.y += st.vy;
+                st.life -= 0.022;
+
+                if (st.life <= 0) {
+                    shootingStars.splice(i, 1);
+                    continue;
+                }
+
+                const tailX = st.x - st.vx * (st.length / 10);
+                const tailY = st.y - st.vy * (st.length / 10);
+                const grad = skyCtx.createLinearGradient(st.x, st.y, tailX, tailY);
+                grad.addColorStop(0, `rgba(255, 255, 255, ${st.life})`);
+                grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+
+                skyCtx.beginPath();
+                skyCtx.moveTo(st.x, st.y);
+                skyCtx.lineTo(tailX, tailY);
+                skyCtx.strokeStyle = grad;
+                skyCtx.lineWidth = 1.8;
+                skyCtx.stroke();
+            }
+
+            // 2. Vẽ tuyết rơi 3 lớp chiều sâu
+            snowCtx.clearRect(0, 0, width, height);
+            for (let i = 0; i < snowflakes.length; i++) {
+                const f = snowflakes[i];
+                f.angle += f.swaySpeed;
+                f.y += f.speedY;
+                f.x += Math.sin(f.angle) * f.swayAmp + smoothMouseX * f.parallax * 0.35;
+
+                if (f.y > height + 20) {
+                    snowflakes[i] = createSnowflake(false);
+                    continue;
+                }
+                if (f.x > width + 20) f.x = -20;
+                if (f.x < -20) f.x = width + 20;
+
+                if (f.layer === 2) {
+                    // Tuyết bokeh tiền cảnh phát sáng mờ ảo
+                    const grad = snowCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
+                    grad.addColorStop(0, `rgba(240, 249, 255, ${f.opacity})`);
+                    grad.addColorStop(0.55, `rgba(186, 230, 253, ${f.opacity * 0.55})`);
+                    grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                    snowCtx.beginPath();
+                    snowCtx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                    snowCtx.fillStyle = grad;
+                    snowCtx.fill();
+                } else {
+                    snowCtx.beginPath();
+                    snowCtx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                    snowCtx.fillStyle = `rgba(232, 244, 255, ${f.opacity})`;
+                    snowCtx.fill();
+                }
+            }
+
+            requestAnimationFrame(animateScene);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function () {
+            resizeCanvases();
+            initSnowflakes();
+            animateScene();
+        };
+    </script>
+</body>
+</html>
